@@ -13,7 +13,8 @@
 // drawing is an estimate, named in SuperAmp.cpp and listed in the README. The
 // Suzz section is the circuit of Carlsbro's own Suzz pedal (as in TB Suzz).
 //
-//   guitar -+-> Ch 1: Normal/Bright input -> 741 preamp -+-> clean ----------+
+//   guitar -> BOOST (plugin) -+
+//           +-> Ch 1: Normal/Bright input -> 741 preamp -+-> clean ----------+
 //           |                                             +-> Suzz (pedal) ----+- Suzz f/switch
 //           |      -> VOLUME -> PRESENCE / TREBLE / MIDDLE / BASS (active)
 //           |      -> + spring REVERB (send from the tone section, bass cut)
@@ -99,6 +100,11 @@ public:
     void setSpeaker (bool on);
     void setInputGainDb (double dB);
     void setOutputGainDb (double dB);
+    // BOOST: clean gain before the amp (0..+24 dB), like a guitar preamp,
+    // rounding off smoothly near its ceiling instead of clipping hard.
+    // Runs inside the 4x oversampling, so a hot setting stays free of aliasing.
+    void setBoostDb (double dB);
+    static double boostStage (double x, double gain);
 
     void process (const float* in, float* out, int numSamples);
 
@@ -178,7 +184,7 @@ private:
     bool suzzRunning;
     double ch1Gain, ch2Gain;
     bool ch1Running, ch2Running;
-    double inGainT, inGainC, outGainT, outGainC;
+    double inGainT, inGainC, outGainT, outGainC, boostT, boostC;
     double smoothCoeff;
     int potCountdown;
 };

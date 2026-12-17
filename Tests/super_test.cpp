@@ -525,6 +525,67 @@ static void testPowerAmp()
     check (vb > 0.05 && vb < 30.0, "moderate settings play cleanly below clipping");
 }
 
+static void testBoost()
+{
+    std::printf ("11. BOOST (plugin strip)\n");
+    check (SuperAmp::boostStage (0.7, 1.0) == 0.7 && SuperAmp::boostStage (-1.3, 1.0) == -1.3,
+           "BOOST at 0 dB is a straight wire");
+    {
+        SuperAmp a, b;
+        b.setBoostDb (0.0);
+        a.prepare (kSr); b.prepare (kSr);
+        const std::vector<float> in = riff (0.3);
+        const std::vector<float> oa = run (a, in), ob = run (b, in);
+        double d = 0.0;
+        for (size_t i = 0; i < oa.size(); ++i) d = std::max (d, (double) std::fabs (oa[i] - ob[i]));
+        check (d == 0.0, "BOOST at 0 leaves the sound exactly as before");
+    }
+    {
+        // Clean channel (Suzz off), a quiet note: +12 dB of BOOST is +12 dB into the amp
+        double lv[2];
+        for (int k = 0; k < 2; ++k)
+        {
+            SuperAmp a;
+            a.setSpeaker (false); a.setBoostDb (k ? 12.0 : 0.0);
+            a.prepare (kSr);
+            const std::vector<float> o = run (a, sine (400.0, 0.005, 0.5));
+            lv[k] = rmsFrom (o, o.size() / 2);
+        }
+        const double g = 20.0 * std::log10 (lv[1] / lv[0]);
+        std::printf ("    5 mV note: +12 dB BOOST raises the output %.2f dB\n", g);
+        check (std::fabs (g - 12.0) < 0.3, "BOOST is clean gain at playing levels");
+    }
+    {
+        double cap = 0.0;
+        for (int i = -400; i <= 400; ++i) cap = std::max (cap, std::fabs (SuperAmp::boostStage (i * 0.05, 15.85)));
+        std::printf ("    +24 dB on up to 20 V in: output never above %.2f V\n", cap);
+        check (cap <= 1.5 + 1e-9, "BOOST rounds off smoothly at its ceiling (1.5 V)");
+        bool mono = true;
+        for (int i = 0; i < 400; ++i) if (SuperAmp::boostStage ((i + 1) * 0.05, 15.85) < SuperAmp::boostStage (i * 0.05, 15.85) - 1e-12) mono = false;   // allow rounding at the flat top
+        check (mono, "and never folds back (no harsh clipping edge)");
+    }
+    {
+        // Crunch: the Suzz gets denser with BOOST, as with the owner's preamp input
+        SuperAmp a, b;
+        a.setSuzzOn (true); b.setSuzzOn (true); b.setBoostDb (12.0);
+        a.prepare (kSr); b.prepare (kSr);
+        const std::vector<float> in = sine (196.0, 0.05, 1.0);
+        const std::vector<float> oa = run (a, in), ob = run (b, in);
+        // Brightness of the distortion: energy in the slope (high harmonics) relative to the level
+        double ca, cb;
+        {
+            double d2 = 0.0, x2 = 0.0;
+            for (size_t i = oa.size() / 2; i < oa.size(); ++i) { const double d = oa[i] - oa[i - 1]; d2 += d * d; x2 += (double) oa[i] * oa[i]; }
+            ca = 10.0 * std::log10 (d2 / x2);
+            d2 = 0.0; x2 = 0.0;
+            for (size_t i = ob.size() / 2; i < ob.size(); ++i) { const double d = ob[i] - ob[i - 1]; d2 += d * d; x2 += (double) ob[i] * ob[i]; }
+            cb = 10.0 * std::log10 (d2 / x2);
+        }
+        std::printf ("    Suzz on, 50 mV note: upper harmonics %.2f dB -> %.2f dB with +12 dB BOOST\n", ca, cb);
+        check (cb > ca + 0.5 && allFinite (ob, 3.0), "BOOST drives the Suzz harder (more upper harmonics, more crunch)");
+    }
+}
+
 static void setAll (SuperAmp& a, const double* v)
 {
     a.setCh1Volume (v[0]); a.setPresence (v[1]); a.setCh1Treble (v[2]); a.setMiddle (v[3]);
@@ -551,6 +612,7 @@ static void testStability()
             v[i] = (k < 2) ? (double) k : (seed >> 8) / 16777216.0;
         }
         setAll (*a, v);
+        a->setBoostDb (24.0 * v[k % 14]);
         a->setSuzzOn (k % 2 == 0); a->setTreRevOn (k % 4 < 2); a->setCh2On (k % 3 != 0);
         a->setCh1Bright (k % 5 == 0); a->setCh2Bright (k % 7 == 0); a->setSpeaker (k % 2 == 1);
         a->prepare (k % 3 == 0 ? 96000.0 : kSr);
@@ -610,7 +672,7 @@ static void testAutomation()
         double v[14];
         for (int i = 0; i < 14; ++i) v[i] = (i % 2) ? s : 1.0 - s;
         setAll (a, v);
-        a.setInputGainDb (-12.0 + 24.0 * s); a.setOutputGainDb (-6.0 * s);
+        a.setInputGainDb (-12.0 + 24.0 * s); a.setOutputGainDb (-6.0 * s); a.setBoostDb (24.0 * (1.0 - s));
         const int n = (int) std::min ((size_t) block, in.size() - pos);
         a.process (&in[pos], &out[pos], n);
     }
@@ -683,6 +745,7 @@ int main (int argc, char** argv)
     testAutomation();
     testCpu();
     renders (dir);
+    testBoost();
     std::printf ("\n%s (%d failure%s)\n", failures ? "FAILED" : "ALL PASSED", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;
 }

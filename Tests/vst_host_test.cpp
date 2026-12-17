@@ -86,7 +86,7 @@ int main (int argc, char** argv)
     std::printf ("\nIdentity\n");
     check (e->magic == kEffectMagic, "magic is 'VstP'");
     check (e->numInputs == 2 && e->numOutputs == 2, "stereo in/out");
-    check (e->numParams == tbss::kNumParams && tbss::kNumParams == 23, "23 parameters (20 panel + 3 plugin)");
+    check (e->numParams == tbss::kNumParams && tbss::kNumParams == 24, "24 parameters (20 panel + 4 plugin)");
     check ((e->flags & effFlagsCanReplacing) != 0, "processReplacing supported");
     check ((e->flags & effFlagsIsSynth) == 0, "not flagged as an instrument");
     check (e->initialDelay == cbss::SuperAmp::latencySamples(), "reports oversampler latency");
@@ -105,11 +105,11 @@ int main (int argc, char** argv)
     call (e, effSetBlockSize, 0, 512);
 
     std::printf ("\nParameters\n");
-    const char* expectDisp[23] = { "5.0", "+0.0", "+0.0", "+0.0", "+0.0", "8.5", "7.5",
+    const char* expectDisp[24] = { "5.0", "+0.0", "+0.0", "+0.0", "+0.0", "8.5", "7.5",
                                    "3.0", "5.2 Hz", "5.0",
                                    "5.0", "+0.0", "+0.0", "5.0",
                                    "Normal", "On", "Off", "Off", "Normal", "Off",
-                                   "On", "+0.0", "+0.0" };
+                                   "On", "+0.0", "+0.0", "+0.0" };
     for (int i = 0; i < tbss::kNumParams; ++i)
     {
         char name[64] = { 0 }, disp[64] = { 0 }, label[64] = { 0 };

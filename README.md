@@ -29,7 +29,7 @@ of Carlsbro's Suzz pedal (from TB Suzz), whose name and controls it shares.
 | Upper band | Channel 1: **Volume, Presence, Treble, Middle, Bass** — Suzz: **Gain, Sustain** — **Reverb**, Tremolo: **Speed, Depth** — Channel 2: **Volume, Treble, Bass** — pilot lamp, **Master Volume** |
 |---|---|
 | Switch band | **Ch 1 Input** Normal/Bright, **Ch 1** on, **Suzz** footswitch, **Tre/Rev** footswitch, **Ch 2 Input** Normal/Bright, **Ch 2** on |
-| Plugin strip | **Speaker** (miked 2x12 or speaker terminals), **Input** ±12 dB, **Output** ±24 dB, 8 nameable presets, readout |
+| Plugin strip | **Speaker** (miked 2x12 or speaker terminals), **Boost** 0 to +24 dB, **Input** ±12 dB, **Output** ±24 dB, 8 nameable presets, readout |
 
 The footswitches replace the two f/switch jacks and glow red when on; every rocker lights up on
 its engaged side. Scales are marked as on the amp. The panel is 1380 x 318.
@@ -50,6 +50,15 @@ The DSP tests check each of these:
 | Tremolo depth at 3.3 / 7 Hz | 93% / 80% | 93% / 81% |
 | Power into 8 ohms at 10% THD | 107 W | about 107 W (41.5 V peak) |
 | Current limiting | re-entrant | 4 A into a short, about 10 A at full output |
+
+## BOOST
+
+A clean boost before the amp, 0 to +24 dB, for guitars recorded through a clean line input. Measured
+against the owner's takes: a guitar through the Digi 002R's mic preamp at 9 o'clock arrives about 18 dB
+hotter (and clips the converter on hard strums); 9 to 12 dB of BOOST on a clean-input take gives the
+same crunch through the Suzz, without any converter clipping. At 0 dB it is a straight wire; from
+about +6 dB it rounds off smoothly towards 1.5 V (a strong humbucker peaks near 1 V), inside the 4x
+oversampling so a hot setting stays free of aliasing. Presets saved before BOOST existed load with it at 0.
 
 ## What is modelled (4x oversampled)
 

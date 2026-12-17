@@ -100,6 +100,10 @@ namespace
     const double kSzP2 = 470.0;
     const double kSzSwingUp = 3.0, kSzSwingDown = 2.6, kSzKnee = 0.4;
 
+    // BOOST stage: its output rounds off smoothly towards this level (volts of
+    // guitar signal; a strong humbucker peaks near 1 V), a sixth-order knee
+    const double kBoostCeiling = 1.5;
+
     const double kVFullScale = 40.0;
 
     inline double clamp01 (double x) { return x < 0.0 ? 0.0 : (x > 1.0 ? 1.0 : x); }
@@ -210,7 +214,7 @@ SuperAmp::SuperAmp()
       speakerOn (true), appB1 (false), appB2 (false),
       suzzMix (0.0), suzzRunning (false),
       ch1Gain (1.0), ch2Gain (0.0), ch1Running (true), ch2Running (false),
-      inGainT (1.0), inGainC (1.0), outGainT (1.0), outGainC (1.0),
+      inGainT (1.0), inGainC (1.0), outGainT (1.0), outGainC (1.0), boostT (1.0), boostC (1.0),
       smoothCoeff (0.001), potCountdown (0)
 {
     // Panel defaults: volumes and tone at 5 / 0, Suzz Gain 8.5, Sustain 7.5,
@@ -367,6 +371,7 @@ void SuperAmp::reset()
     for (int i = 0; i < kNumKnobs; ++i) knobCur[i] = knobTarget[i];
     inGainC = inGainT;
     outGainC = outGainT;
+    boostC = boostT;
     applySwitches();
     applyPots();
 
@@ -460,6 +465,25 @@ void SuperAmp::setCh2On (bool on)        { ch2On = on; }
 void SuperAmp::setSpeaker (bool on)      { speakerOn = on; }
 void SuperAmp::setInputGainDb (double dB)  { inGainT = dbToGain (dB); }
 void SuperAmp::setOutputGainDb (double dB) { outGainT = dbToGain (dB); }
+void SuperAmp::setBoostDb (double dB)
+{
+    if (! (dB == dB)) dB = 0.0;
+    boostT = dbToGain (dB < 0.0 ? 0.0 : (dB > 24.0 ? 24.0 : dB));
+}
+
+double SuperAmp::boostStage (double x, double gain)
+{
+    // The ceiling comes in with the boost: at 0 dB the stage is exactly a
+    // straight wire (the approved sound is untouched); from +6 dB up the
+    // output rounds off towards kBoostCeiling.
+    const double amt = gain - 1.0;
+    if (amt <= 1.0e-6) return x * gain;
+    const double ceiling = kBoostCeiling / (amt < 1.0 ? amt : 1.0);
+    const double y = x * gain;
+    const double r = std::fabs (y) / ceiling;       // well below the ceiling this is linear
+    const double r2 = r * r;
+    return y / std::pow (1.0 + r2 * r2 * r2, 1.0 / 6.0);
+}
 
 //==============================================================================
 double SuperAmp::ch1Front (double g)
@@ -616,6 +640,7 @@ void SuperAmp::process (const float* in, float* out, int numSamples)
 
         inGainC   += (inGainT - inGainC) * a;
         outGainC  += (outGainT - outGainC) * a;
+        boostC    += (boostT - boostC) * a;
         ch1Gain   += ((ch1On ? 1.0 : 0.0) - ch1Gain) * a;
         ch2Gain   += ((ch2On ? 1.0 : 0.0) - ch2Gain) * a;
         suzzMix   += ((suzzOn ? 1.0 : 0.0) - suzzMix) * a;
@@ -640,6 +665,7 @@ void SuperAmp::process (const float* in, float* out, int numSamples)
         double sendSum = 0.0;
         for (int k = 0; k < F; ++k)
         {
+            up[k] = boostStage (up[k], boostC);
             const double frac = (double) (k + 1) / F;
             double v1 = 0.0;
             if (ch1Running)

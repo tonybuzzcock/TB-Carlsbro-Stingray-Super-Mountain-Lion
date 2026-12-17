@@ -4,7 +4,7 @@
 // Order follows the Stingray Super's front panel left to right: Channel 1's
 // knobs, the Suzz section (Gain, Sustain, and its f/switch), Reverb and
 // Tremolo (Speed, Depth, and the Tre/Rev f/switch), Channel 2's knobs and
-// Master Volume. With the owner's one-input-per-channel layout each channel
+// Master Volume. Then the plugin-only controls (the strip), with BOOST last. With the owner's one-input-per-channel layout each channel
 // has a Normal/Bright rocker and an On switch in place of the two input
 // jacks. Then the plugin-only controls.
 
@@ -24,17 +24,19 @@ enum Param
     kCh1Bright, kCh1On, kSuzzOn, kTreRevOn, kCh2Bright, kCh2On,
     // Plugin only (bottom strip of the editor)
     kSpeaker, kInput, kOutput,
+    // Added after the first release: kept last so saved presets keep their order
+    kBoost,
     kNumParams
 };
 
-enum Kind { kKnob, kTone, kSwitch, kBrightSw, kDb12, kDb24, kTremHz };
+enum Kind { kKnob, kTone, kSwitch, kBrightSw, kDb12, kDb24, kTremHz, kBoostDb };
 
 const char* const kParamNames[kNumParams] = {
     "1 Volume", "Presence", "1 Treble", "Middle", "1 Bass", "Suzz Gn", "Sustain",
     "Reverb", "Speed", "Depth",
     "2 Volume", "2 Treble", "2 Bass", "Master",
     "1 Input", "Ch 1 On", "Suzz", "Tre/Rev", "2 Input", "Ch 2 On",
-    "Speaker", "Input", "Output"
+    "Speaker", "Input", "Output", "Boost"
 };
 
 const int kParamKind[kNumParams] = {
@@ -42,7 +44,7 @@ const int kParamKind[kNumParams] = {
     kKnob, kTremHz, kKnob,
     kKnob, kTone, kTone, kKnob,
     kBrightSw, kSwitch, kSwitch, kSwitch, kBrightSw, kSwitch,
-    kSwitch, kDb12, kDb24
+    kSwitch, kDb12, kDb24, kBoostDb
 };
 
 const float kDefaults[kNumParams] = {
@@ -50,11 +52,12 @@ const float kDefaults[kNumParams] = {
     0.3f, 0.5f, 0.5f,
     0.5f, 0.5f, 0.5f, 0.5f,
     0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-    1.0f, 0.5f, 0.5f
+    1.0f, 0.5f, 0.5f, 0.0f
 };
 
 const double kInputRangeDb  = 12.0;
 const double kOutputRangeDb = 24.0;
+const double kBoostRangeDb  = 24.0;   // BOOST: 0 to +24 dB of clean gain before the amp
 
 inline bool isOn (float v) { return v >= 0.5f; }
 

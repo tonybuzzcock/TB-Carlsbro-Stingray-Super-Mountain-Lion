@@ -151,22 +151,22 @@ int main (int argc, char** argv)
 
     // Each knob answers where it is drawn (dragged up from mid-travel)
     {
-        const int knobs[16] = { kCh1Volume, kPresence, kCh1Treble, kMiddle, kCh1Bass, kSuzzGain, kSuzzSustain,
+        const int knobs[17] = { kCh1Volume, kPresence, kCh1Treble, kMiddle, kCh1Bass, kSuzzGain, kSuzzSustain,
                                 kReverb, kTremSpeed, kTremDepth,
-                                kCh2Volume, kCh2Treble, kCh2Bass, kMaster, kInput, kOutput };
-        const CGFloat kx[16] = { 70, 154, 238, 322, 406, 496, 580, 692, 776, 860, 972, 1056, 1140, 1300, 170, 250 };
-        const CGFloat ky[16] = { 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 276, 276 };
+                                kCh2Volume, kCh2Treble, kCh2Bass, kMaster, kBoost, kInput, kOutput };
+        const CGFloat kx[17] = { 70, 154, 238, 322, 406, 496, 580, 692, 776, 860, 972, 1056, 1140, 1300, 150, 230, 310 };
+        const CGFloat ky[17] = { 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 72, 276, 276, 276 };
         bool all = true;
-        for (int k = 0; k < 16; ++k)
+        for (int k = 0; k < 17; ++k)
         {
-            e->setParameter (e, knobs[k], 0.5f);
+            e->setParameter (e, knobs[k], 0.5f);   // mid-way, so a drag down must lower it
             mouse (win, panel, NSLeftMouseDown,    NSMakePoint (kx[k], ky[k]));
             mouse (win, panel, NSLeftMouseDragged, NSMakePoint (kx[k], ky[k] - 20));
             mouse (win, panel, NSLeftMouseUp,      NSMakePoint (kx[k], ky[k] - 20));
             if (! (e->getParameter (e, knobs[k]) > 0.55f)) { all = false; std::printf ("  knob %d did not turn\n", knobs[k]); }
             e->setParameter (e, knobs[k], kDefaults[knobs[k]]);
         }
-        check (all, "all sixteen knobs turn");
+        check (all, "all seventeen knobs turn");
     }
 
     // Rockers: press the top half for on, the bottom half for off
@@ -221,12 +221,12 @@ int main (int argc, char** argv)
     e->setParameter (e, kTremSpeed, kDefaults[kTremSpeed]);
 
     std::printf ("\nPresets\n");
-    #define SLOT(k) NSMakePoint (372.0 + (k) * 31.0 + 13.5, 277.0)
+    #define SLOT(k) NSMakePoint (452.0 + (k) * 31.0 + 13.5, 277.0)
     e->setParameter (e, kCh1Bass, 0.3f);
     e->setParameter (e, kSuzzOn, 1.0f);
     pump (0.1);
-    mouse (win, panel, NSLeftMouseDown, NSMakePoint (337, 277));    // SAVE
-    mouse (win, panel, NSLeftMouseUp,   NSMakePoint (337, 277));
+    mouse (win, panel, NSLeftMouseDown, NSMakePoint (417, 277));    // SAVE
+    mouse (win, panel, NSLeftMouseUp,   NSMakePoint (417, 277));
     mouse (win, panel, NSLeftMouseDown, SLOT (2));                   // slot 3
     mouse (win, panel, NSLeftMouseUp,   SLOT (2));
     FILE* pf = std::fopen (presetFile.c_str(), "r");
