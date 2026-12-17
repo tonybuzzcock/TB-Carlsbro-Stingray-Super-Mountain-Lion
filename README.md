@@ -69,7 +69,7 @@ The DSP tests check each of these:
   (one diode drop per rail, 4700u reservoirs with bleeders, 50 Hz mains, so the rails sag and
   ripple at 100 Hz on their own), **re-entrant current limiting** into the electrical model of
   the **two Powertone 60s**, plus the open-backed cab's voice (metal centre domes keep a little
-  more top than the plain Stingray build).
+  more top).
 
 ## Build and test
 
